@@ -1,0 +1,42 @@
+{
+  "schema": "nurtuo.flow/v1",
+  "id": "sftp-list-dir",
+  "name": "SFTP: list directory",
+  "description": "Demo: lists /download on the public SFTP server demo.wftpserver.com and downloads version.txt. Uses connection demo-sftp (see sftp-demo.connection.json).",
+  "revision": 1,
+  "steps": [
+    { "id": "start", "kind": "start", "label": "Manual start", "config": { "type": "manual" } },
+    {
+      "id": "set_dir",
+      "kind": "setProperties",
+      "label": "Directory to list",
+      "config": { "properties": [ { "name": "path", "value": "/download" } ] }
+    },
+    {
+      "id": "list_files",
+      "kind": "connector",
+      "label": "List /download",
+      "config": { "connector": "sftp", "operation": "QUERY", "connection": "demo-sftp" }
+    },
+    {
+      "id": "set_file",
+      "kind": "setProperties",
+      "label": "File to download",
+      "config": { "properties": [ { "name": "path", "value": "/download/version.txt" } ] }
+    },
+    {
+      "id": "download",
+      "kind": "connector",
+      "label": "Download version.txt",
+      "config": { "connector": "sftp", "operation": "GET", "connection": "demo-sftp" }
+    },
+    { "id": "done", "kind": "returnDocuments", "config": {} }
+  ],
+  "edges": {
+    "start:default": "set_dir",
+    "set_dir:default": "list_files",
+    "list_files:default": "set_file",
+    "set_file:default": "download",
+    "download:default": "done"
+  }
+}

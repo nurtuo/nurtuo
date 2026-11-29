@@ -1,0 +1,15 @@
+{
+  "schema": "nurtuo.connection/v1",
+  "id": "demo-sftp",
+  "connector": "sftp",
+  "settings": {
+    "host": "demo.wftpserver.com",
+    "port": 2222,
+    "user": "demo",
+    "password": "secret://sftp-password",
+    "hostKeyPolicy": "fingerprint",
+    "hostKeyFingerprint": "SHA256:6LU1uontQGkpKDMrMF2un6oou43ia8Z6nOHxjwXViNo",
+    "rootPath": "/",
+    "timeoutMs": 15000
+  }
+}
