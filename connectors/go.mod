@@ -6,7 +6,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/nats-io/nats-server/v2 v2.15.3
 	github.com/nats-io/nats.go v1.56.0
-	github.com/nats-io/nkeys v0.4.17
+	github.com/nats-io/nkeys v0.4.18
 	github.com/nurtuo/nurtuo/sdk/go v0.0.0
 	github.com/pkg/sftp v1.13.12
 	golang.org/x/crypto v0.59.0
