@@ -7,12 +7,13 @@
 # nurtuo-control-plane belong to the tagged release, not this dry-run.
 name: release-snapshot
 on:
+  # Pull requests: only release config. Code changes are covered by the nightly run on main.
   pull_request:
     paths:
       - ".goreleaser*"
       - ".goreleaser*/**"
       - "Makefile"
-      - "core/runtime/**"
+      - "core/deploy/systemd/**"
       - ".github/workflows/release-snapshot.yml"
   schedule:
     - cron: "0 4 * * *" # nightly 04:00 UTC

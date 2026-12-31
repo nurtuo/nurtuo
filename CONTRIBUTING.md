@@ -11,12 +11,18 @@ contribution under AGPL-3.0, Apache-2.0 or other licenses in the future; you kee
 
 ## Workflow
 
-- Trunk-based: branch from `main`, keep branches short-lived, open a PR early.
+The ten working rules are in [AGENTS.md](AGENTS.md#rules) and apply to people as well as agents. In
+short: small PRs with one outcome, a test for new behaviour, no spec, and green required checks are
+enough for the owner to merge.
+
+- Branch from `main`, keep branches short-lived.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat(runtime): ...`, `fix(canvas): ...`). PRs are squash-merged.
-- Every PR must pass CI: lint, tests, proto checks, license scan, boundary check, CLA.
-- Changes to `proto/` must pass `buf breaking`. Changes to Apache-2.0 packages that users consume
-  need a changeset (`pnpm changeset`) or a note for the Go module tag.
+- Changes to `proto/` must pass `buf breaking`. A deliberate break needs the short note from
+  [rule 3](AGENTS.md#rules) in the issue or PR and the `buf skip breaking` label on the PR. After
+  adding the label, re-run the `proto` job: adding a label does not start a run.
+- Changes to Apache-2.0 packages that users consume need a changeset (`pnpm changeset`) or a note
+  for the Go module tag.
 
 ## Licensing of your change
 

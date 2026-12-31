@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Spec: <title>
 
-Status: draft | approved | in progress | implemented. Date: YYYY-MM-DD.
+Status: draft | in progress | implemented. Date: YYYY-MM-DD.
 
 ## TLDR
 

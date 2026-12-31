@@ -16,8 +16,7 @@ agent orchestrator internals (~40), their module/generator/standalone-app toolin
 issue fixes (~30).
 
 What we adopt from their process: dated file names, `implemented/` for finished specs, a fixed set
-of sections with concrete risks, and the rule "spec before code for new features and contract
-changes". See [README.md](README.md).
+of sections with concrete risks. Specs are optional; see [README.md](README.md).
 
 ## As-built specs for milestone M1
 

@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Latency budget: alone on the runner (-p 1, no -race), median p99 of 3 measurements; see docs/perf.md.
+# Nightly and on demand, not on pull requests.
+name: perf
+on:
+  schedule:
+    - cron: "30 3 * * *" # nightly 03:30 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/runtime/go.mod
+          # No root go.sum: the workspace has one sum per module (go.work).
+          cache-dependency-path: |
+            core/runtime/go.sum
+            sdk/go/go.sum
+            connectors/go.sum
+      - name: TestPerfBudget
+        working-directory: core/runtime
+        env: { NURTUO_PERF: "1" }
+        run: go test -p 1 -count=1 -v -run TestPerfBudget ./internal/bench

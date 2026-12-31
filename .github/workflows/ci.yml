@@ -3,9 +3,6 @@ name: ci
 on:
   push: { branches: [main] }
   pull_request:
-    # labeled/unlabeled: the proto job reads the `buf skip breaking` label, and the default types
-    # (opened, synchronize, reopened) never re-run CI when a label is added or removed.
-    types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
 concurrency:
@@ -27,35 +24,15 @@ jobs:
             connectors/go.sum
       - run: go vet github.com/nurtuo/nurtuo/...
       - run: go test -race github.com/nurtuo/nurtuo/...
-      - name: cross-compile runtime (static)
-        run: |
-          for t in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
-            CGO_ENABLED=0 GOOS=${t%/*} GOARCH=${t#*/} go build -o /dev/null ./core/runtime/cmd/nurtuo
-          done
       - uses: golangci/golangci-lint-action@v9
         with: { args: "./core/runtime/... ./sdk/go/... ./connectors/..." }
 
-  # Windows private DACLs for secrets (docs/specs/implemented/2026-11-24-windows-secrets-dacl.md). Not a required
-  # check (D13). The required `go` job never compiles Windows-only files, so go-windows-vet does that
-  # on Linux and go-windows runs the real ACL tests.
-  go-windows-vet:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: core/runtime/go.mod
-          # No root go.sum: the workspace has one sum per module (go.work).
-          cache-dependency-path: |
-            core/runtime/go.sum
-            sdk/go/go.sum
-            connectors/go.sum
-      - name: GOOS=windows go vet
-        working-directory: core/runtime
-        env: { GOOS: windows }
-        run: go vet ./internal/secrets/... ./cmd/nurtuo/...
-
+  # Windows private DACLs for secrets (docs/specs/implemented/2026-11-24-windows-secrets-dacl.md). Not a
+  # required check (D13). This is the only PR job that compiles Windows-only files, so its path filter
+  # (see `changes`) must cover everything ./internal/secrets and ./cmd/nurtuo import.
   go-windows:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.go-windows == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -86,7 +63,10 @@ jobs:
 
   # nurtuo flow run against a real SFTP server in a container (Docker is preinstalled on ubuntu-latest).
   # Gated by NURTUO_TEST_SFTP_E2E like the Postgres tests are gated by NURTUO_TEST_POSTGRES_URL.
+  # On pull requests it runs only for matching paths (see `changes`); on push to main it always runs.
   flow-run-sftp-e2e:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.flow-run-sftp-e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -104,24 +84,6 @@ jobs:
         env: { NURTUO_TEST_SFTP_E2E: "1" }
         run: go test -race -count=1 -v -run TestFlowRunSFTPContainer ./test/e2e/...
 
-  # Latency budget: alone on the runner (-p 1, no -race), median p99 of 3 measurements; see docs/perf.md.
-  perf:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: core/runtime/go.mod
-          # No root go.sum: the workspace has one sum per module (go.work).
-          cache-dependency-path: |
-            core/runtime/go.sum
-            sdk/go/go.sum
-            connectors/go.sum
-      - name: TestPerfBudget
-        working-directory: core/runtime
-        env: { NURTUO_PERF: "1" }
-        run: go test -p 1 -count=1 -v -run TestPerfBudget ./internal/bench
-
   ts:
     runs-on: ubuntu-latest
     steps:
@@ -130,6 +92,12 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      # Before turbo: `build` rewrites these generated files, which would hide a stale commit.
+      - name: generated code is up to date
+        run: |
+          pnpm --filter @nurtuo/flow-schema run sync:check
+          pnpm --filter @nurtuo/client run gen:check
+          pnpm --filter @nurtuo/mcp run sync:check
       - run: pnpm turbo run lint typecheck build test
       - name: docs (generated flow reference, example flows, links)
         run: |
@@ -137,8 +105,9 @@ jobs:
           node scripts/check-docs-links.mjs
           node scripts/check-example-operations.mjs
 
-  # Path filter for web-e2e. A job-level filter (not on.pull_request.paths) so every other job still runs
-  # on every PR. Only evaluated on pull_request; web-e2e always runs on push to main.
+  # Path filters for the jobs that do not run on every pull request. Job-level (not on.pull_request.paths)
+  # so the workflow always reports and a skipped required job counts as passed. Skipped on push to main,
+  # where every job runs. A filtered job also runs when this job fails.
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -146,34 +115,57 @@ jobs:
       contents: read
       pull-requests: read # paths-filter lists the PR's files through the API
     outputs:
+      go-windows: ${{ steps.filter.outputs.go-windows }}
+      flow-run-sftp-e2e: ${{ steps.filter.outputs.flow-run-sftp-e2e }}
       web-e2e: ${{ steps.filter.outputs.web-e2e }}
+      bridge-python: ${{ steps.filter.outputs.bridge-python }}
+      bridge-dotnet: ${{ steps.filter.outputs.bridge-dotnet }}
     steps:
       - uses: dorny/paths-filter@v3
         id: filter
         with:
           filters: |
-            web-e2e:
-              - 'core/web/**'
+            # Everything the runtime binary and its secrets package are built from.
+            go-windows: &go
               - 'core/runtime/**'
-              - 'sdk/**'
-              - 'connectors/**'
               - 'core/deploy/bundle/**'
-              - 'examples/flows/**'
-              - 'pnpm-lock.yaml'
-              - 'package.json'
-              - 'pnpm-workspace.yaml'
+              - 'connectors/**'
+              - 'sdk/go/**'
+              - 'examples/**' # read by the cmd/nurtuo and container e2e tests
               - 'go.work'
               - 'go.work.sum'
               - '.github/workflows/ci.yml'
+            flow-run-sftp-e2e: *go
+            web-e2e:
+              - 'core/web/**'
+              - 'core/control-plane/**'
+              - 'sdk/ts/**'
+              - 'connectors/sftp/schemas/**' # imported by the connections panel
+              - 'examples/flows/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig.base.json'
+              - 'turbo.json'
+              - '.github/workflows/ci.yml'
+            bridge-python: &bridge
+              - 'bridges/**'
+              - 'proto/**'
+              - 'connectors/**'
+              - 'sdk/go/**'
+              - 'go.work'
+              - 'go.work.sum'
+              - '.github/workflows/ci.yml'
+            bridge-dotnet: *bridge
 
   # Playwright e2e for the canvas (core/web/e2e). The flow-run-export spec also runs its exported flow with
   # the real `nurtuo` binary against an atmoz/sftp container (same digest as the Go container e2e), verifying
-  # the host key from a known_hosts file (no --insecure-host-key). Not a required check, so it may be skipped:
-  # on pull_request it runs only when `changes` reports a matching path; on push to main it always runs.
+  # the host key from a known_hosts file (no --insecure-host-key). Not a required check. Runtime-only changes
+  # do not run it on pull requests (flow-run-sftp-e2e covers the runtime); push to main always runs it.
   web-e2e:
     needs: changes
-    # !cancelled() so the skipped `changes` job (push) does not skip this one; cancelled/failed `changes` still skips it.
-    if: ${{ !cancelled() && (github.event_name == 'push' || needs.changes.outputs.web-e2e == 'true') }}
+    # !cancelled() so a skipped (push) or failed `changes` job does not skip this one.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.web-e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -251,6 +243,8 @@ jobs:
         run: docker rm -f nurtuo-e2e-sftp
 
   bridge-python:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.bridge-python == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -276,6 +270,8 @@ jobs:
         env: { NURTUO_TEST_PYTHON: python }
 
   bridge-dotnet:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.bridge-dotnet == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -285,15 +281,29 @@ jobs:
 
   proto:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # to read the PR's current labels
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
+      # Read the label through the API: a re-run reuses the original event payload, so after adding
+      # `buf skip breaking` re-run the failed job. A failed API call fails this job.
+      - name: read the `buf skip breaking` label
+        id: label
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          skip="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'any(.labels[]; .name == "buf skip breaking")')"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
       - uses: bufbuild/buf-action@v1
         with:
           lint: true
           format: true
           # Skipped only for PRs carrying the `buf skip breaking` label (deliberate proto break); lint/format still run.
-          breaking: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'buf skip breaking') }}
+          breaking: ${{ github.event_name == 'pull_request' && steps.label.outputs.skip != 'true' }}
           breaking_against: "${{ github.event.repository.clone_url }}#branch=main"
           push: false
           # Default posts a PR comment, which contents:read cannot do, and that fails the job.
