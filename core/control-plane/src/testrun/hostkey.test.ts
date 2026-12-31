@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { pathToFileURL } from "node:url";
 import { FAKE_NURTUO, flowOf, j, setup, sftpConn } from "../auth/test-util.js";
 import { createHttpServer } from "../api.js";
 import { RunLimiter } from "./semaphore.js";
@@ -56,7 +60,18 @@ test("host-key scan denies API tokens and sessions without CSRF before lookup", 
 
 test("host-key scan body cap: cap is accepted, cap+1 is rejected before lookup or dial", async (t) => {
   const lookup = t.mock.fn(async () => ["8.8.8.8"]);
-  const w = setup({ testRun: { bin: FAKE_NURTUO, lookup } });
+  // Only the child process dials, so record every launch of the binary.
+  const dir = mkdtempSync(join(tmpdir(), "hostkey-cap-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const log = join(dir, "launches");
+  const bin = join(dir, "recording-nurtuo.mjs");
+  writeFileSync(bin, `#!/usr/bin/env node
+import { appendFileSync } from "node:fs";
+appendFileSync(${JSON.stringify(log)}, "launch\\n");
+await import(${JSON.stringify(pathToFileURL(FAKE_NURTUO).href)});
+`, { mode: 0o755 });
+  const launches = () => existsSync(log) ? readFileSync(log, "utf8").split("\n").length - 1 : 0;
+  const w = setup({ testRun: { bin, lookup } });
   const { ws } = await w.owner("scan-cap@x.io", "ws-scan-cap");
   const session = await w.login("scan-cap@x.io");
   const server = createHttpServer(w.repo, { auth: { handle: w.handle } });
@@ -77,12 +92,19 @@ test("host-key scan body cap: cap is accepted, cap+1 is rejected before lookup o
   });
   for (const declaredLength of [true, false]) {
     const before = lookup.mock.callCount();
+    const launched = launches();
     const atCap = json.padEnd(cap);
     assert.equal(Buffer.byteLength(atCap), cap);
     assert.equal(await send(atCap, declaredLength), 200);
     assert.equal(lookup.mock.callCount(), before + 1);
+    assert.equal(launches(), launched + 1);
     assert.equal(await send(json.padEnd(cap + 1), declaredLength), 413);
     assert.equal(lookup.mock.callCount(), before + 1);
+    assert.equal(launches(), launched + 1);
+    // A launch can land after the response: a full follow-up scan must add exactly its own.
+    assert.equal(await send(atCap, declaredLength), 200);
+    assert.equal(lookup.mock.callCount(), before + 2);
+    assert.equal(launches(), launched + 2);
   }
 });
 

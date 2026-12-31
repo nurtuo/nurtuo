@@ -46,16 +46,17 @@ test("postgres connection repository: migration 0300, workspace-keyed queries, c
 
 test("rollback failure preserves the original transaction error", async () => {
   const original = new Error("connection lost during write");
-  let released = false;
+  const events: string[] = [];
   const db: Db = {
     query: async () => { throw new Error("unexpected pool query"); },
     connect: async () => ({
       query: async (sql) => {
+        events.push(sql.split(" ", 1)[0]!);
         if (sql === "BEGIN") return { rows: [], rowCount: null };
         if (sql === "ROLLBACK") throw new Error("connection lost during rollback");
         throw original;
       },
-      release: () => { released = true; },
+      release: () => { events.push("release"); },
     }),
   };
   const repo = new PgConnectionRepository(db);
@@ -63,5 +64,5 @@ test("rollback failure preserves the original transaction error", async () => {
     repo.put("w", { id: "c", connector: "sftp", settings: {} }, async () => {}),
     (error) => error === original,
   );
-  assert.equal(released, true);
+  assert.deepEqual(events, ["BEGIN", "INSERT", "ROLLBACK", "release"]);
 });
