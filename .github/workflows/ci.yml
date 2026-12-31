@@ -136,7 +136,7 @@ jobs:
       bridge-python: ${{ steps.filter.outputs.bridge-python }}
       bridge-dotnet: ${{ steps.filter.outputs.bridge-dotnet }}
     steps:
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
