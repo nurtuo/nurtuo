@@ -58,10 +58,10 @@ Flags: `-perf.out`, `-perf.n`, `-perf.concurrency`, `-perf.rate` (0 = closed loo
 tests run in parallel, and do not add `-race`. Results are machine dependent; compare on the same
 fixed runner only.
 
-## CI (nightly + `perf` label)
+## CI (nightly)
 
-The regular `go` CI job runs `go test -race ./...`, where `TestPerfBudget` is skipped. It runs in its own
-`perf` step of `.github/workflows/ci.yml` (shared runner, `NURTUO_PERF=1`, `-p 1`, median of 3, no `-race`).
+The regular `go` CI job runs `go test -race ./...`, where `TestPerfBudget` is skipped. It runs in the
+`perf` job of `.github/workflows/perf.yml`, nightly and on manual dispatch (shared runner, `NURTUO_PERF=1`, `-p 1`, median of 3, no `-race`).
 Shared runners are noisy, so the median gate catches real regressions only; for trend tracking use a fixed
 runner. Snippet for a nightly `bench` job on such a runner (not yet added to `.github/workflows`):
 

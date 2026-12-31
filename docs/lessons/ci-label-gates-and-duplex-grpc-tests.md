@@ -1,12 +1,11 @@
 # Lessons: label-gated CI steps and full-duplex gRPC tests
 
-## A CI label only works if the workflow re-runs on label changes
+## A CI label gate must read the label live
 
-`pull_request` triggers only on `opened`, `synchronize` and `reopened` by default. Adding the
-`buf skip breaking` label afterwards started no run, and the `proto` job kept failing on the
-deliberate break. Fix: add `labeled` and `unlabeled` to `on.pull_request.types`, and gate the step on
-`contains(github.event.pull_request.labels.*.name, 'buf skip breaking')`. The label list comes from the
-event payload, so it reflects the labels at the moment the run was triggered.
+A re-run reuses the original event payload, so `github.event.pull_request.labels` never shows a label
+added afterwards. Adding `labeled` and `unlabeled` to `on.pull_request.types` fixes that, but restarts
+every job on any label change. Instead, the `proto` job reads the `buf skip breaking` label through the
+API; after adding the label, re-run the failed job.
 
 ## A bidirectional-streaming test must read while it writes
 

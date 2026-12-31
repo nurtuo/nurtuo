@@ -50,7 +50,7 @@ regressions, and honest numbers.
   writes JSON to `-perf.out`. Other flags: `-perf.n`, `-perf.concurrency`, `-perf.rate`.
 - CI: job `perf` runs `go test -p 1 -count=1 -v -run TestPerfBudget ./internal/bench` with
   `NURTUO_PERF=1` on a shared GitHub runner (no `-race`). The nightly job on a fixed runner in
-  [perf.md](../../perf.md#ci-nightly--perf-label) is a snippet, not added to the workflow.
+  [perf.md](../../perf.md#ci-nightly) is a snippet, not added to the workflow.
 - `core/runtime/test/bench/bench_test.go` holds two benchmarks that call
   `b.Skip("TODO(M1): ...")` (JetStream publish to push handler, queue to Map to mock HTTP).
 
