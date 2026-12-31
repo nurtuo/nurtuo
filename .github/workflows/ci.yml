@@ -96,6 +96,7 @@ jobs:
       - name: generated code is up to date
         run: |
           pnpm --filter @nurtuo/flow-schema run sync:check
+          pnpm --filter @nurtuo/client run gen:check
           pnpm --filter @nurtuo/mcp run sync:check
       - run: pnpm turbo run lint typecheck build test
       - name: docs (generated flow reference, example flows, links)

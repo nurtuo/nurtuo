@@ -363,7 +363,7 @@ MSI via WiX, macOS pkg notarization, and `bun build --compile` of
 | Job | Steps |
 |---|---|
 | `go` | `go vet`, `go test -race` across the workspace, golangci-lint |
-| `ts` | `pnpm install --frozen-lockfile`, generated-code checks (flow-schema, MCP connectors), `turbo run lint typecheck build test`, docs checks |
+| `ts` | `pnpm install --frozen-lockfile`, generated-code checks (flow-schema, client types, MCP connectors), `turbo run lint typecheck build test`, docs checks |
 | `proto` | `buf lint`, `buf format`, `buf breaking` against `main` (PRs), stale-codegen check |
 | `licenses` | `scripts/check-boundaries.sh` (Apache never imports `core/`, SPDX headers match the directory); `go-licenses check` against `agpl-allow.txt` (core) and `apache-allow.txt` (sdk/go, connectors); `license-checker` on production deps of each npm package against the matching list; Syft SBOM |
 | `cla` | CLA Assistant GitHub App as a required status check |
