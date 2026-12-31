@@ -50,7 +50,7 @@ make test          # go test -race ... ; pnpm turbo run test   (needs a C compil
 make boundaries    # license boundary check (Apache code must not import core/)
 ```
 
-Other targets: `make gen` (`buf lint` + `buf generate`), `make lint`, `make bench`,
+Other targets: `make gen` (`buf lint` + `buf generate`), `make lint`,
 `make snapshot` (local goreleaser build, no publish). Run `make -n <target>` to see what a
 target would run.
 

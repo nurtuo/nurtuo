@@ -102,7 +102,7 @@ nurtuo/                              # github.com/nurtuo/nurtuo
 │   │   ├── internal/store/          # local state: bundles, checkpoints, spill files
 │   │   ├── internal/service/        # Windows service / systemd / launchd (kardianos/service)
 │   │   ├── internal/version/        # build metadata (ldflags)
-│   │   └── test/bench/              # perf harness for the p99 targets
+│   │   └── internal/bench/          # perf harness for the p99 targets
 │   ├── control-plane/               # TS: API/BFF, component repo, packaging, deploy, gateway, ingest
 │   ├── web/                         # TS: canvas (React, React Flow/xyflow, elkjs, CommandBus)
 │   ├── mcp/                         # TS: MCP server tools
@@ -402,7 +402,7 @@ make dev         # Postgres (compose) + control plane + canvas (turbo dev) + run
 | Integration | Testcontainers or embedded services (Postgres, NATS, SFTP, mock HTTP) | `core/runtime`, `core/control-plane` |
 | E2E | Standalone install → deploy GetEmployee via API and via MCP → call it → check reporting; canvas flows with Playwright | `test/e2e` (added in epic 9) |
 | AI evals | Prompt → flow tasks scored on validity and dry-run success; run in CI on changes to `core/ai` | `core/ai/evals` |
-| Performance | `core/runtime/test/bench`: pickup p99 < 5 ms, overhead p99 < 10 ms (queue → Map → mock HTTP); 1 GB file through Map with bounded memory; canvas 250 steps at 60 fps | nightly `bench` job |
+| Performance | `core/runtime/internal/bench`: pickup p99 < 5 ms, overhead p99 < 10 ms (queue → Map → mock HTTP); 1 GB file through Map with bounded memory; canvas 250 steps at 60 fps | nightly `perf` job |
 | Chaos (M2+) | Control plane down 24 h; bridge killed mid-batch; leader loss (M4) | dedicated workflow |
 
 ## 10. Versioning and branches

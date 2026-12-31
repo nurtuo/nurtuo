@@ -63,11 +63,10 @@ fixed runner only.
 The regular `go` CI job runs `go test -race ./...`, where `TestPerfBudget` is skipped. It runs in the
 `perf` job of `.github/workflows/perf.yml`, nightly and on manual dispatch (shared runner, `NURTUO_PERF=1`, `-p 1`, median of 3, no `-race`).
 Shared runners are noisy, so the median gate catches real regressions only; for trend tracking use a fixed
-runner. Snippet for a nightly `bench` job on such a runner (not yet added to `.github/workflows`):
+runner. Snippet for moving the job to such a runner (not yet done):
 
 ```yaml
-bench:
-  if: github.event_name == 'schedule' || contains(github.event.pull_request.labels.*.name, 'perf')
+perf:
   runs-on: [self-hosted, perf]   # fixed runner; shared runners are too noisy for p99
   steps:
     - uses: actions/checkout@v4

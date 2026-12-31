@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 GO_PKGS := github.com/nurtuo/nurtuo/...
 
-.PHONY: bootstrap tools gen build test lint bench dev boundaries licenses snapshot docs
+.PHONY: bootstrap tools gen build test lint dev boundaries licenses snapshot docs
 
 bootstrap:            ## install pinned toolchain and dependencies
 	mise install
@@ -28,9 +28,6 @@ lint:
 	golangci-lint run ./core/runtime/... ./sdk/go/... ./connectors/...
 	pnpm turbo run lint typecheck
 	buf lint
-
-bench:                ## perf targets: pickup p99 < 5 ms, overhead p99 < 10 ms
-	go test -run '^$$' -bench . -benchtime 10000x ./core/runtime/test/bench/...
 
 boundaries:
 	./scripts/check-boundaries.sh

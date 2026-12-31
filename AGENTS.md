@@ -53,7 +53,7 @@ Choose the smallest set that covers your change. Do not run the full monorepo su
 | `proto/` | `buf lint`, `buf breaking`, then `make gen` |
 | Go code | `go test -race ./<module-path>/...` in the touched module (modules: see `go.work`) |
 | TS packages | `pnpm --filter <package> run test` (also `lint`, `typecheck`) |
-| Hot path (`core/runtime`) | `make bench` |
+| Hot path (`core/runtime`) | `NURTUO_PERF=1 go test -p 1 ./internal/bench -run TestPerfBudget` in `core/runtime` |
 | Cross-cutting or before a large PR | `make lint`, `make test`, `make build` |
 
 - First-time setup: `make bootstrap` (pinned toolchain in `.mise.toml`). `make tools` installs the protobuf plugins.
