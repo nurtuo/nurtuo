@@ -128,7 +128,7 @@ export class TestRunner {
         const conns = [];
         for (const id of ids) {
           operation.throwIfAborted();
-          const reconciled = await lease.critical(() => this.coordinator.reconcile(d.connections, d.secrets, workspaceId, id));
+          const reconciled = await this.coordinator.reconcile(d.connections, d.secrets, workspaceId, id, lease);
           operation.throwIfAborted();
           const c = reconciled ?? await d.connections.get(workspaceId, id);
           operation.throwIfAborted();

@@ -42,8 +42,10 @@ test("an already aborted signal never queues", async () => {
 test("an aborted holder outside a critical section gives up the lock", async () => {
   const c = new ConnectionCoordinator();
   const ac = new AbortController();
+  const inside = gate();
   const stall = gate();
-  const holder = c.withWorkspace("w", () => stall.p, ac.signal);
+  const holder = c.withWorkspace("w", async () => { inside.open(); await stall.p; }, ac.signal);
+  await inside.p;
   let ran = false;
   const next = c.withWorkspace("w", async () => { ran = true; });
   ac.abort();
@@ -70,6 +72,38 @@ test("critical sections keep the lock after abort until they finish", async () =
   await holder;
   await next;
   assert.deepEqual(order, ["write done", "next"]);
+});
+
+test("an abort between the grant and callback entry releases the lock without running the work", async () => {
+  const c = new ConnectionCoordinator();
+  const ac = new AbortController();
+  let ran = false;
+  // The lock is free, so it is already granted when abort() runs, but the callback has not started.
+  const holder = c.withWorkspace("w", async () => { ran = true; }, ac.signal);
+  ac.abort();
+  await assert.rejects(holder, { name: "AbortError" });
+  assert.equal(ran, false);
+  await c.withWorkspace("w", async () => {});
+});
+
+test("an abandoned holder cannot start a new critical section", async () => {
+  const c = new ConnectionCoordinator();
+  const ac = new AbortController();
+  const inside = gate();
+  const stall = gate();
+  let ran = false;
+  const holder = c.withWorkspace("w", async (lease) => {
+    inside.open();
+    await stall.p;
+    await lease.critical(async () => { ran = true; });
+  }, ac.signal);
+  const rejected = assert.rejects(holder, { name: "AbortError" });
+  await inside.p;
+  ac.abort();
+  await c.withWorkspace("w", async () => {});
+  stall.open();
+  await rejected;
+  assert.equal(ran, false);
 });
 
 test("serialization is FIFO and the lock is released on error", async () => {

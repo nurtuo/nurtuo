@@ -295,6 +295,41 @@ for (const stall of ["workspace lock", "repository"] as const) {
   });
 }
 
+test("a stalled reconciliation read does not keep the workspace lock after the run times out", { timeout: 10000 }, async () => {
+  const coordinator = new ConnectionCoordinator();
+  const { runner, connections, secrets } = await world({ coordinator });
+  await secrets.put("w1", "staged", "staged-value");
+  coordinator.pending.set("w1", new Map([["c1", { created: ["staged"], retired: [], generation: "uncommitted" }]]));
+  const get = connections.get.bind(connections);
+  let finish!: () => void;
+  const held = new Promise<void>((resolve) => { finish = resolve; });
+  let reads = 0;
+  connections.get = async (...args) => {
+    reads++;
+    await held;
+    return get(...args);
+  };
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const result = await runner.run("w1", { flow: flowOf(), timeoutMs: 1000 });
+    assert.equal((result.body as any).error.code, "timeout");
+    assert.equal(reads, 1);
+    const later = await Promise.race([
+      coordinator.withWorkspace("w1", async () => "ran"),
+      new Promise<string>((resolve) => { timer = setTimeout(resolve, 1000, "blocked"); }),
+    ]);
+    assert.equal(later, "ran");
+    // The read answers after the run gave up the lock: the abandoned run must not clean up.
+    finish();
+    await new Promise((r) => setImmediate(r));
+    assert.ok(coordinator.pending.get("w1")?.has("c1"));
+    assert.equal(await secrets.has("w1", "staged"), true);
+  } finally {
+    clearTimeout(timer);
+    finish();
+  }
+});
+
 test("cancelled runs leave the workspace queue while the lock is held and a later run proceeds", { timeout: 10000 }, async () => {
   const coordinator = new ConnectionCoordinator();
   const limiter = new RunLimiter(1, 1);
