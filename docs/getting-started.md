@@ -30,8 +30,9 @@ version can change the generated files. Verified: with `protoc-gen-go
 v1.36.12` and `protoc-gen-go-grpc 1.6.2` on `PATH`, `buf lint` and `buf generate` leave the
 working tree unchanged.
 
-`CGO_ENABLED=0` is used for release builds (`.goreleaser.yaml`, `make build`, the CI
-cross-compile step), so a C compiler is not needed to build the runtime. `go test -race` is
+`CGO_ENABLED=0` is used for release builds (`.goreleaser.yaml`, `make build`, and the
+`release-snapshot` workflow, which runs nightly and on PRs that touch the release config), so
+a C compiler is not needed to build the runtime. `go test -race` is
 different: the race detector requires cgo. Verified on Windows: with `CGO_ENABLED=0` it fails
 with `go: -race requires cgo; enable cgo by setting CGO_ENABLED=1`; with `CGO_ENABLED=1` and
 `gcc` on `PATH` (WinLibs MinGW) it passes (verified on `sdk/go/flow`). On Linux install `build-essential`/`gcc`; on macOS

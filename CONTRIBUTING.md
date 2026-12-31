@@ -18,8 +18,11 @@ enough for the owner to merge.
 - Branch from `main`, keep branches short-lived.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat(runtime): ...`, `fix(canvas): ...`). PRs are squash-merged.
-- Changes to `proto/` must pass `buf breaking`. Changes to Apache-2.0 packages that users consume
-  need a changeset (`pnpm changeset`) or a note for the Go module tag.
+- Changes to `proto/` must pass `buf breaking`. A deliberate break needs the short note from
+  [rule 3](AGENTS.md#rules) in the issue or PR and the `buf skip breaking` label on the PR. After
+  adding the label, re-run the `proto` job: adding a label does not start a run.
+- Changes to Apache-2.0 packages that users consume need a changeset (`pnpm changeset`) or a note
+  for the Go module tag.
 
 ## Licensing of your change
 

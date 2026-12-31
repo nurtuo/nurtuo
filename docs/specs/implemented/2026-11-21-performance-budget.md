@@ -19,7 +19,7 @@ clock resolution, so neither target is demonstrated for a real flow yet.
 | Pull requests | https://github.com/nurtuo/nurtuo/pull/24 (squash commit `2903374`) |
 | ADRs | — |
 | Issues | — |
-| Code | `core/runtime/internal/bench/` (`hist.go`, `load.go`, `overhead.go`, `pickup.go`, `pickup_queue.go`, `perf_test.go`); placeholders in `core/runtime/test/bench/bench_test.go`; CI job `perf` in `.github/workflows/ci.yml` |
+| Code | `core/runtime/internal/bench/` (`hist.go`, `load.go`, `overhead.go`, `pickup.go`, `pickup_queue.go`, `perf_test.go`); CI job `perf` in `.github/workflows/perf.yml` |
 | User docs | [perf.md](../../perf.md) |
 
 ## Problem and goals
@@ -49,10 +49,8 @@ regressions, and honest numbers.
   `-perf.overhead-budget` (10 ms) or `-perf.pickup-budget` (5 ms), or when a run reports errors;
   writes JSON to `-perf.out`. Other flags: `-perf.n`, `-perf.concurrency`, `-perf.rate`.
 - CI: job `perf` runs `go test -p 1 -count=1 -v -run TestPerfBudget ./internal/bench` with
-  `NURTUO_PERF=1` on a shared GitHub runner (no `-race`). The nightly job on a fixed runner in
+  `NURTUO_PERF=1` nightly on a shared GitHub runner (no `-race`). The job on a fixed runner in
   [perf.md](../../perf.md#ci-nightly) is a snippet, not added to the workflow.
-- `core/runtime/test/bench/bench_test.go` holds two benchmarks that call
-  `b.Skip("TODO(M1): ...")` (JetStream publish to push handler, queue to Map to mock HTTP).
 
 ## Contracts
 
@@ -73,7 +71,6 @@ Not applicable; the harness runs in-process with no network listener (embedded N
 |---|---|---|---|
 | `TestPerfBudget` (`internal/bench/perf_test.go`) | the two budgets | `cd core/runtime && NURTUO_PERF=1 go test -p 1 ./internal/bench -run TestPerfBudget -count=1 -v` | env-gated; skipped in the regular `go test -race ./...` |
 | `BenchmarkSpool*`, `BenchmarkApplyOverhead` (`engine/docs/bench_test.go`), `BenchmarkCompile`, `BenchmarkRun*`, `BenchmarkTimeoutOverhead` (`engine/script/wasm/bench_test.go`), `BenchmarkScriptStep` | component micro-benchmarks | `go test -run x -bench . ./internal/engine/...` | not gated |
-| two benchmarks in `core/runtime/test/bench/bench_test.go` | end-to-end placeholders | — | always skipped (`TODO(M1)`) |
 
 Measured once on a Windows 11 laptop (see [perf.md](../../perf.md#measured-results-queue-pickup-on-natsjs)):
 engine overhead p99 0.705 to 0.786 ms; natsjs pickup p99 reads 0.000 ms because Go's monotonic
@@ -83,7 +80,7 @@ clock on Windows ticks about every 0.5 to 1 ms. No Linux run on a fixed runner h
 
 | # | Scenario (concrete) | Severity | Area | Mitigation / follow-up |
 |---|---|---|---|---|
-| 1 | "Platform overhead < 10 ms" is gated on a three-step in-memory flow. An HTTP listener, a JSON map and a connector round trip (the GetEmployee shape) are not measured; a regression there, such as per-request server setup or spooling to disk, passes the gate. | high | perf harness | implement the two `TODO(M1)` end-to-end benchmarks (HTTP in, map, mock HTTP out) and gate on them |
+| 1 | "Platform overhead < 10 ms" is gated on a three-step in-memory flow. An HTTP listener, a JSON map and a connector round trip (the GetEmployee shape) are not measured; a regression there, such as per-request server setup or spooling to disk, passes the gate. | high | perf harness | add end-to-end benchmarks (HTTP in, map, mock HTTP out) and gate on them |
 | 2 | Pickup numbers on Windows are below clock resolution (0.000 ms), so the 5 ms gate cannot fail for small regressions there, and the published table proves only "< about 1 ms". | medium | perf harness | run and publish on Linux on a fixed runner; record that the pickup gate is meaningful only there |
 | 3 | The `perf` CI job runs on shared runners, where noisy neighbours can push p99 over 10 ms; the median of three reduces but does not remove false failures, and real regressions under the budget go unnoticed (no baseline comparison). | medium | CI | the nightly fixed-runner job from perf.md and a > 10 % regression check against the previous artifact |
 | 4 | The harness gates only latency, not memory. A change that buffers whole payloads in memory instead of spilling them would pass, because the benchmark documents have no payload. | medium | perf harness | a memory scenario with `Spool.MemoryInUse` and heap high-water mark |
