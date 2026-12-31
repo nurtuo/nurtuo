@@ -20,8 +20,8 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
-    "@connectrpc/connect": "^2.3.0",
-    "@connectrpc/connect-node": "^2.3.0",
+    "@connectrpc/connect": "^2.4.2",
+    "@connectrpc/connect-node": "^2.4.2",
     "@nurtuo/ai": "workspace:*",
     "@nurtuo/flow-schema": "workspace:*",
     "@nurtuo/flow-validate": "workspace:*",
@@ -30,7 +30,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/pg": "^8.23.1"
   }
 }
