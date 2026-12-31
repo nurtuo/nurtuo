@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
-    "turbo": "^2.5.0",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.0"
   }
 }

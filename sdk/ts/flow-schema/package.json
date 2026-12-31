@@ -17,5 +17,5 @@
     "test": "node --test \"dist/**/*.test.js\""
   },
   "dependencies": {},
-  "devDependencies": { "ajv": "^8.17.1" }
+  "devDependencies": { "ajv": "^8.21.0" }
 }
