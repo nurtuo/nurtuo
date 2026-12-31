@@ -24,7 +24,7 @@ jobs:
             connectors/go.sum
       - run: go vet github.com/nurtuo/nurtuo/...
       - run: go test -race github.com/nurtuo/nurtuo/...
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with: { args: "./core/runtime/... ./sdk/go/... ./connectors/..." }
 
   # Windows private DACLs for secrets (docs/specs/implemented/2026-11-24-windows-secrets-dacl.md). Not a
