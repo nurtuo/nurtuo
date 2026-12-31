@@ -372,8 +372,8 @@ MSI via WiX, macOS pkg notarization, and `bun build --compile` of
 | `e2e` (from M1 epic 9) | standalone install on Linux and Windows runners, GetEmployee flow end to end |
 | `release` (on tag `v*`) | goreleaser, bun compile job, signing, SBOMs, draft GitHub release |
 
-Branch protection on `main`: required checks `go`, `ts`, `proto`, `licenses`, `cla`; one review;
-linear history (squash merge).
+Branch protection on `main`: required checks `go`, `ts`, `proto`, `licenses`, `bridge-dotnet`,
+`license/cla`; no required review; linear history (squash merge).
 
 ---
 
